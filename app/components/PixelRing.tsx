@@ -15,6 +15,8 @@ type PixelRingProps = {
   gapStartDeg?: number;
   /** Degrees of arc to skip for the primary gap */
   gapSweepDeg?: number;
+  /** Optional background fill for the svg canvas; omit for transparent */
+  backgroundFill?: string | null;
 };
 
 /**
@@ -29,6 +31,7 @@ export default function PixelRing({
   tiles = 36,
   gapStartDeg = 45,
   gapSweepDeg = 70,
+  backgroundFill = null,
 }: PixelRingProps) {
   const viewBoxSize = size; // Keep a 1:1 viewBox so pixel math is straightforward
   const center = viewBoxSize / 2;
@@ -78,9 +81,13 @@ export default function PixelRing({
       viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
       role="img"
       aria-label="Pixel ring"
+      // Ensure transforms rotate around the center when animated externally
+      style={{ transformOrigin: "50% 50%" } as React.CSSProperties}
+      transformBox="fill-box"
     >
-      {/* Force a white canvas background regardless of theme */}
-      <rect x={0} y={0} width="100%" height="100%" fill="#fff" />
+      {backgroundFill ? (
+        <rect x={0} y={0} width="100%" height="100%" fill={backgroundFill} />
+      ) : null}
       {rects}
     </svg>
   );
