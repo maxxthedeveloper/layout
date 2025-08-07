@@ -93,6 +93,9 @@ export default function WebGLTextGrid({
     const perfectCenterRow = (rows - textPattern.length) / 2;
     const startRow = Math.floor(perfectCenterRow);
     
+    // Initialize text to start perfectly centered
+    textOffsetRef.current.y = Math.round(perfectCenterRow - startRow);
+    
     // Function to get text positions at any horizontal and vertical offset
     const getTextPositions = (scrollOffset: number, verticalOffset: number = 0) => {
       const positions = new Set<string>();
