@@ -43,7 +43,7 @@ export default function PixelRing({
 
   // Precompute tile positions along the circle and remove those inside the gap arc
   const rects = React.useMemo(() => {
-    const rectsLocal: JSX.Element[] = [];
+    const rectsLocal: React.ReactElement[] = [];
     for (let i = 0; i < tiles; i += 1) {
       const angleDeg = (i * 360) / tiles; // even distribution
       const inGap = isAngleInSweep(angleDeg, gapStartDeg, gapSweepDeg);
