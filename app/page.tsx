@@ -1,10 +1,13 @@
 import PixelRing from "@/app/components/PixelRing";
 import Rotating from "@/app/components/Rotating";
+import BackgroundGrid from "@/app/components/BackgroundGrid";
 
 export default function Home() {
   // Homepage: centered H1 with a rotating pixel ring around it
   return (
-    <main className="min-h-screen grid place-items-center bg-white text-black p-6">
+    <main className="relative min-h-screen grid place-items-center bg-white text-black p-6 overflow-hidden">
+      {/* Kinetic pixel background grid */}
+      <BackgroundGrid cellSize={56} gap={12} squareSize={8} baseDuration={16} />
       <div className="relative flex items-center justify-center" style={{ width: 560, height: 560 }}>
         {/* Rotating ring positioned behind the text */}
         <div className="absolute inset-0 -z-10 grid place-items-center">
