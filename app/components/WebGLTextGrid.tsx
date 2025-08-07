@@ -192,7 +192,7 @@ export default function WebGLTextGrid({
       
       // Convert screen mouse position to grid coordinates
       const mouseGridX = (smoothMouseRef.current.x - width/2 + gridWidth/2) / (cellSize + gap);
-      const mouseGridY = (height/2 - smoothMouseRef.current.y + gridHeight/2) / (cellSize + gap);
+      const mouseGridY = (smoothMouseRef.current.y - height/2 + gridHeight/2) / (cellSize + gap);
       
       // Update all circles
       for (let i = 0; i < circles.length; i++) {
