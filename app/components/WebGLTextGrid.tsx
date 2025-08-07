@@ -159,11 +159,11 @@ export default function WebGLTextGrid({
     }
 
     // Pre-calculate constants for performance
-    const waveRadius = 12; // Maximum wave effect radius in grid cells (increased)
-    const waveWidth = 4; // Width of the wave effect in grid cells (tighter for more precision)
+    const waveRadius = 8; // Maximum wave effect radius in grid cells
+    const waveWidth = 6; // Width of the wave effect in grid cells
     const baseScale = 0.3;
-    const waveAmplitude = 0.6; // Increased amplitude for more visible effect
-    const mouseSmoothing = 0.4; // How quickly the smooth mouse position follows the actual mouse (more responsive)
+    const waveAmplitude = 0.5; // Slightly more visible effect
+    const mouseSmoothing = 1.0; // Direct cursor following (no smoothing for precise tracking)
     const centerX = cols / 2;
     const centerY = rows / 2;
     
@@ -190,8 +190,8 @@ export default function WebGLTextGrid({
       smoothMouseRef.current.x += (mousePositionRef.current.x - smoothMouseRef.current.x) * mouseSmoothing;
       smoothMouseRef.current.y += (mousePositionRef.current.y - smoothMouseRef.current.y) * mouseSmoothing;
       
-      // Convert screen mouse position to grid coordinates with better accuracy
-      const mouseGridX = (smoothMouseRef.current.x + gridWidth/2) / (cellSize + gap);
+      // Convert screen mouse position to grid coordinates
+      const mouseGridX = (smoothMouseRef.current.x - width/2 + gridWidth/2) / (cellSize + gap);
       const mouseGridY = (height/2 - smoothMouseRef.current.y + gridHeight/2) / (cellSize + gap);
       
       // Update all circles
@@ -239,20 +239,13 @@ export default function WebGLTextGrid({
         }
         
         if (isTextPixel) {
-          // Text pixels: bright and prominent with enhanced wave effect
-          circle.scale.set(0.8 + waveIntensity * 0.4, 0.8 + waveIntensity * 0.4, 1);
-          
-          // Enhanced color effect for text pixels under mouse
-          if (waveIntensity > 0.3) {
-            const brightness = Math.floor(waveIntensity * 80);
-            material.color.setHex(brightness << 16 | brightness << 8 | brightness);
-          } else {
-            material.color.setHex(0x000000);
-          }
+          // Text pixels: bright and prominent with slightly more visible wave effect
+          circle.scale.set(0.8 + waveIntensity * 0.25, 0.8 + waveIntensity * 0.25, 1);
+          material.color.setHex(0x000000);
           material.opacity = 1.0;
           
-          // More visible rotation for text pixels
-          circle.rotation.z = Math.sin(time + distanceFromMouse * 0.1) * waveIntensity * 0.08;
+          // Subtle rotation for text pixels
+          circle.rotation.z = Math.sin(time + distanceFromMouse * 0.1) * waveIntensity * 0.03;
         } else if (isStarActive) {
           // Star pixels: small twinkling effect
           const starElapsed = time - userData.starStartTime;
@@ -262,30 +255,23 @@ export default function WebGLTextGrid({
           let starIntensity = Math.sin(starProgress * Math.PI);
           starIntensity = Math.pow(starIntensity, 0.7); // Soften the curve
           
-          const starScale = 0.1 + starIntensity * 0.15 + waveIntensity * 0.1; // Stars also respond to mouse
+          const starScale = 0.1 + starIntensity * 0.15; // Very small stars
           circle.scale.set(starScale, starScale, 1);
           material.color.setHex(0xffffff); // White stars
-          material.opacity = starIntensity * 0.6 + waveIntensity * 0.3; // Enhanced mouse interaction
+          material.opacity = starIntensity * 0.6 + waveIntensity * 0.2; // Subtle opacity
           
           // Gentle sparkle rotation
           circle.rotation.z = Math.sin(time * 3 + i * 0.1) * starIntensity * 0.1;
         } else {
-          // Background pixels: more visible wave effect
-          const backgroundScale = 0.25 + waveIntensity * 0.5; // Increased scale change
+          // Background pixels: dim and small with slightly more visible wave effect
+          const backgroundScale = 0.25 + waveIntensity * 0.35;
           circle.scale.set(backgroundScale, backgroundScale, 1);
+          material.color.setHex(0xf0f0f0);
+          material.opacity = 0.15 + waveIntensity * 0.45;
           
-          // Enhanced color effect for background pixels
-          if (waveIntensity > 0.2) {
-            const intensity = Math.floor(waveIntensity * 40);
-            material.color.setHex(0xf0f0f0 + (intensity << 16) + (intensity << 8) + intensity);
-          } else {
-            material.color.setHex(0xf0f0f0);
-          }
-          material.opacity = 0.15 + waveIntensity * 0.6; // More visible opacity change
-          
-          // Enhanced background rotation
-          if (waveIntensity > 0.2) {
-            circle.rotation.z = Math.sin(time + distanceFromMouse * 0.2) * waveIntensity * 0.15;
+          // Background rotation
+          if (waveIntensity > 0.3) {
+            circle.rotation.z = Math.sin(time + distanceFromMouse * 0.2) * waveIntensity * 0.1;
           }
         }
       }
@@ -295,13 +281,12 @@ export default function WebGLTextGrid({
 
     animate();
 
-    // Mouse tracking for wave animation with better coordinate mapping
+    // Mouse tracking for wave animation
     const handleMouseMove = (event: MouseEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      // Map mouse position relative to the center of the screen
       mousePositionRef.current = {
-        x: event.clientX - rect.left - width/2,
-        y: event.clientY - rect.top - height/2
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
       };
     };
 
