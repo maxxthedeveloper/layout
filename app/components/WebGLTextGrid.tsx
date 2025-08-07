@@ -118,7 +118,6 @@ export default function WebGLTextGrid({
 
     // Create circles with reduced segments for better performance
     const geometry = new THREE.CircleGeometry(cellSize / 2, 16);
-    const starGeometry = new THREE.CircleGeometry(3, 6); // Small stars
     const gridWidth = cols * (cellSize + gap) - gap;
     const gridHeight = rows * (cellSize + gap) - gap;
     const startX = -gridWidth / 2;
@@ -141,48 +140,22 @@ export default function WebGLTextGrid({
         circle.position.set(x, y, 0);
         circle.scale.set(0.3, 0.3, 1);
         
-        // Store animation data for scrolling effect
+        // Store animation data for scrolling effect and stars
         circle.userData = {
           isTextPixel: false,
           baseOpacity: 0.2,
           row,
           col,
+          // Star data
+          isStar: false,
+          starStartTime: 0,
+          starDuration: 0,
+          nextStarTime: Math.random() * 20 + 5, // Random time between 5-25 seconds for first star
         };
         
         circles.push(circle);
         scene.add(circle);
       }
-    }
-
-    // Create star system for cursor effects
-    const stars: THREE.Mesh[] = [];
-    const maxStars = 20;
-    
-    for (let i = 0; i < maxStars; i++) {
-      const starMaterial = new THREE.MeshBasicMaterial({
-        color: 0xffff00, // Yellow for better visibility
-        transparent: true,
-        opacity: 0,
-      });
-
-      const star = new THREE.Mesh(starGeometry, starMaterial);
-      star.position.set(0, 0, 5); // Much further in front of grid
-      star.scale.set(0, 0, 1);
-      
-      // Store star animation data
-      star.userData = {
-        isActive: false,
-        life: 0,
-        maxLife: 0,
-        initialScale: 0,
-        targetScale: 0,
-        offsetX: 0,
-        offsetY: 0,
-      };
-      
-      stars.push(star);
-      scene.add(star);
-      console.log(`Created star ${i} with material:`, starMaterial);
     }
 
     // Pre-calculate constants for performance
@@ -225,7 +198,8 @@ export default function WebGLTextGrid({
       for (let i = 0; i < circles.length; i++) {
         const circle = circles[i];
         const material = materials[i];
-        const { row, col } = circle.userData;
+        const userData = circle.userData;
+        const { row, col } = userData;
         
         const isTextPixel = currentTextPositions.has(`${row}-${col}`);
         
@@ -241,6 +215,29 @@ export default function WebGLTextGrid({
           waveIntensity = Math.max(0, Math.cos(normalizedDistance * Math.PI) * 0.5 + 0.5);
         }
         
+        // Star logic - only for non-text pixels
+        let isStarActive = false;
+        if (!isTextPixel) {
+          // Check if it's time to start a new star
+          if (!userData.isStar && time >= userData.nextStarTime) {
+            userData.isStar = true;
+            userData.starStartTime = time;
+            userData.starDuration = Math.random() * 2 + 0.5; // 0.5-2.5 seconds duration
+          }
+          
+          // Check if star is currently active
+          if (userData.isStar) {
+            const starElapsed = time - userData.starStartTime;
+            if (starElapsed <= userData.starDuration) {
+              isStarActive = true;
+            } else {
+              // Star finished, schedule next one
+              userData.isStar = false;
+              userData.nextStarTime = time + Math.random() * 30 + 10; // Next star in 10-40 seconds
+            }
+          }
+        }
+        
         if (isTextPixel) {
           // Text pixels: bright and prominent
           circle.scale.set(0.8 + waveIntensity * 0.2, 0.8 + waveIntensity * 0.2, 1);
@@ -249,6 +246,22 @@ export default function WebGLTextGrid({
           
           // Subtle rotation for text pixels
           circle.rotation.z = Math.sin(time + distanceFromMouse * 0.1) * waveIntensity * 0.03;
+        } else if (isStarActive) {
+          // Star pixels: small twinkling effect
+          const starElapsed = time - userData.starStartTime;
+          const starProgress = starElapsed / userData.starDuration;
+          
+          // Fade in and out with a gentle curve
+          let starIntensity = Math.sin(starProgress * Math.PI);
+          starIntensity = Math.pow(starIntensity, 0.7); // Soften the curve
+          
+          const starScale = 0.1 + starIntensity * 0.15; // Very small stars
+          circle.scale.set(starScale, starScale, 1);
+          material.color.setHex(0xffffff); // White stars
+          material.opacity = starIntensity * 0.6 + waveIntensity * 0.2; // Subtle opacity
+          
+          // Gentle sparkle rotation
+          circle.rotation.z = Math.sin(time * 3 + i * 0.1) * starIntensity * 0.1;
         } else {
           // Background pixels: dim and small
           const backgroundScale = 0.25 + waveIntensity * 0.3;
@@ -259,88 +272,6 @@ export default function WebGLTextGrid({
           // Background rotation
           if (waveIntensity > 0.3) {
             circle.rotation.z = Math.sin(time + distanceFromMouse * 0.2) * waveIntensity * 0.1;
-          }
-        }
-      }
-
-      // Update stars around cursor
-      const mouseX = smoothMouseRef.current.x - width / 2;
-      const mouseY = height / 2 - smoothMouseRef.current.y;
-      
-      // Randomly spawn new stars around cursor (more frequently for testing)
-      if (Math.random() < 0.8 && frameCount % 4 === 0) {
-        const inactiveStar = stars.find(star => !star.userData.isActive);
-        if (inactiveStar) {
-          // Random position around cursor
-          const angle = Math.random() * Math.PI * 2;
-          const distance = 30 + Math.random() * 80;
-          const offsetX = Math.cos(angle) * distance;
-          const offsetY = Math.sin(angle) * distance;
-          
-          inactiveStar.position.set(mouseX + offsetX, mouseY + offsetY, 1);
-          inactiveStar.userData = {
-            isActive: true,
-            life: 0,
-            maxLife: 1.5 + Math.random() * 1.5, // 1.5 to 3 seconds (longer)
-            initialScale: 0.3 + Math.random() * 0.4,
-            targetScale: 0.8 + Math.random() * 0.7,
-            offsetX,
-            offsetY,
-          };
-          
-          console.log('Star spawned at:', mouseX + offsetX, mouseY + offsetY);
-        }
-      }
-      
-      // Update existing stars
-      for (let i = 0; i < stars.length; i++) {
-        const star = stars[i];
-        const starMaterial = star.material as THREE.MeshBasicMaterial;
-        
-        if (star.userData.isActive) {
-          star.userData.life += 0.016;
-          const lifeProgress = star.userData.life / star.userData.maxLife;
-          
-          if (lifeProgress >= 1) {
-            // Star dies
-            star.userData.isActive = false;
-            star.scale.set(0, 0, 1);
-            starMaterial.opacity = 0;
-          } else {
-            // Animate star lifecycle
-            let scale, opacity;
-            
-            if (lifeProgress < 0.2) {
-              // Fade in
-              const fadeProgress = lifeProgress / 0.2;
-              scale = star.userData.initialScale * fadeProgress;
-              opacity = fadeProgress * 0.9;
-            } else if (lifeProgress < 0.8) {
-              // Stay visible
-              scale = star.userData.initialScale + 
-                     (star.userData.targetScale - star.userData.initialScale) * 
-                     ((lifeProgress - 0.2) / 0.6);
-              opacity = 0.9 + Math.sin(time * 4) * 0.1; // Twinkle effect
-            } else {
-              // Fade out
-              const fadeProgress = (lifeProgress - 0.8) / 0.2;
-              scale = star.userData.targetScale * (1 - fadeProgress);
-              opacity = (1 - fadeProgress) * 0.9;
-            }
-            
-            star.scale.set(scale, scale, 1);
-            starMaterial.opacity = Math.max(0, opacity);
-            
-            console.log(`Star ${i}: life=${lifeProgress.toFixed(2)}, scale=${scale.toFixed(2)}, opacity=${opacity.toFixed(2)}`);
-            
-            // Update position to follow cursor with slight lag
-            const targetX = mouseX + star.userData.offsetX;
-            const targetY = mouseY + star.userData.offsetY;
-            star.position.x += (targetX - star.position.x) * 0.1;
-            star.position.y += (targetY - star.position.y) * 0.1;
-            
-            // Add subtle rotation
-            star.rotation.z = time * 0.5 + i * 0.3;
           }
         }
       }
@@ -408,13 +339,7 @@ export default function WebGLTextGrid({
         (circle.material as THREE.Material).dispose();
       });
       
-      stars.forEach(star => {
-        star.geometry.dispose();
-        (star.material as THREE.Material).dispose();
-      });
-      
       geometry.dispose();
-      starGeometry.dispose();
       renderer.dispose();
       
       if (mountRef.current && renderer.domElement) {
