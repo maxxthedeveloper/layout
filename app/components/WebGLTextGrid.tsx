@@ -156,17 +156,17 @@ export default function WebGLTextGrid({
 
     // Create star system for cursor effects
     const stars: THREE.Mesh[] = [];
-    const maxStars = 15;
+    const maxStars = 20;
     
     for (let i = 0; i < maxStars; i++) {
       const starMaterial = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
+        color: 0xffff00, // Yellow for better visibility
         transparent: true,
         opacity: 0,
       });
 
       const star = new THREE.Mesh(starGeometry, starMaterial);
-      star.position.set(0, 0, 1); // Slightly in front of grid
+      star.position.set(0, 0, 5); // Much further in front of grid
       star.scale.set(0, 0, 1);
       
       // Store star animation data
@@ -182,6 +182,7 @@ export default function WebGLTextGrid({
       
       stars.push(star);
       scene.add(star);
+      console.log(`Created star ${i} with material:`, starMaterial);
     }
 
     // Pre-calculate constants for performance
@@ -266,13 +267,13 @@ export default function WebGLTextGrid({
       const mouseX = smoothMouseRef.current.x - width / 2;
       const mouseY = height / 2 - smoothMouseRef.current.y;
       
-      // Randomly spawn new stars around cursor
-      if (Math.random() < 0.3 && frameCount % 8 === 0) {
+      // Randomly spawn new stars around cursor (more frequently for testing)
+      if (Math.random() < 0.8 && frameCount % 4 === 0) {
         const inactiveStar = stars.find(star => !star.userData.isActive);
         if (inactiveStar) {
           // Random position around cursor
           const angle = Math.random() * Math.PI * 2;
-          const distance = 20 + Math.random() * 60;
+          const distance = 30 + Math.random() * 80;
           const offsetX = Math.cos(angle) * distance;
           const offsetY = Math.sin(angle) * distance;
           
@@ -280,12 +281,14 @@ export default function WebGLTextGrid({
           inactiveStar.userData = {
             isActive: true,
             life: 0,
-            maxLife: 0.8 + Math.random() * 1.2, // 0.8 to 2 seconds
-            initialScale: 0.1 + Math.random() * 0.3,
-            targetScale: 0.4 + Math.random() * 0.6,
+            maxLife: 1.5 + Math.random() * 1.5, // 1.5 to 3 seconds (longer)
+            initialScale: 0.3 + Math.random() * 0.4,
+            targetScale: 0.8 + Math.random() * 0.7,
             offsetX,
             offsetY,
           };
+          
+          console.log('Star spawned at:', mouseX + offsetX, mouseY + offsetY);
         }
       }
       
@@ -307,26 +310,28 @@ export default function WebGLTextGrid({
             // Animate star lifecycle
             let scale, opacity;
             
-            if (lifeProgress < 0.3) {
+            if (lifeProgress < 0.2) {
               // Fade in
-              const fadeProgress = lifeProgress / 0.3;
+              const fadeProgress = lifeProgress / 0.2;
               scale = star.userData.initialScale * fadeProgress;
-              opacity = fadeProgress;
-            } else if (lifeProgress < 0.7) {
+              opacity = fadeProgress * 0.9;
+            } else if (lifeProgress < 0.8) {
               // Stay visible
               scale = star.userData.initialScale + 
                      (star.userData.targetScale - star.userData.initialScale) * 
-                     ((lifeProgress - 0.3) / 0.4);
-              opacity = 0.8 + Math.sin(time * 3) * 0.2; // Subtle twinkle
+                     ((lifeProgress - 0.2) / 0.6);
+              opacity = 0.9 + Math.sin(time * 4) * 0.1; // Twinkle effect
             } else {
               // Fade out
-              const fadeProgress = (lifeProgress - 0.7) / 0.3;
+              const fadeProgress = (lifeProgress - 0.8) / 0.2;
               scale = star.userData.targetScale * (1 - fadeProgress);
-              opacity = (1 - fadeProgress) * 0.8;
+              opacity = (1 - fadeProgress) * 0.9;
             }
             
             star.scale.set(scale, scale, 1);
-            starMaterial.opacity = opacity;
+            starMaterial.opacity = Math.max(0, opacity);
+            
+            console.log(`Star ${i}: life=${lifeProgress.toFixed(2)}, scale=${scale.toFixed(2)}, opacity=${opacity.toFixed(2)}`);
             
             // Update position to follow cursor with slight lag
             const targetX = mouseX + star.userData.offsetX;
