@@ -24,6 +24,7 @@ export default function WebGLTextGrid({
   const frameRef = React.useRef<number>(0);
   const mousePositionRef = React.useRef({ x: 0, y: 0 });
   const smoothMouseRef = React.useRef({ x: 0, y: 0 });
+  const textOffsetRef = React.useRef({ y: 0 }); // Vertical offset for text position
 
   React.useEffect(() => {
     if (!mountRef.current) return;
@@ -92,15 +93,15 @@ export default function WebGLTextGrid({
     const perfectCenterRow = (rows - textPattern.length) / 2;
     const startRow = Math.floor(perfectCenterRow);
     
-    // Function to get text positions at any horizontal offset
-    const getTextPositions = (scrollOffset: number) => {
+    // Function to get text positions at any horizontal and vertical offset
+    const getTextPositions = (scrollOffset: number, verticalOffset: number = 0) => {
       const positions = new Set<string>();
       const baseStartCol = Math.floor(scrollOffset);
       
       for (let row = 0; row < textPattern.length; row++) {
         for (let col = 0; col < textPattern[row].length; col++) {
           if (textPattern[row][col]) {
-            const gridRow = startRow + row;
+            const gridRow = startRow + row + verticalOffset;
             const gridCol = baseStartCol + col;
             if (gridRow >= 0 && gridRow < rows && gridCol >= -textWidth && gridCol < cols + textWidth) {
               positions.add(`${gridRow}-${gridCol}`);
@@ -174,7 +175,7 @@ export default function WebGLTextGrid({
       // Calculate horizontal scroll offset that loops continuously
       // scrollSpeed is pixels per second, so multiply by time to get total pixels moved
       const scrollOffset = (time * scrollSpeed) % (cols + textWidth + 10);
-      const currentTextPositions = getTextPositions(cols + 10 - scrollOffset);
+      const currentTextPositions = getTextPositions(cols + 10 - scrollOffset, textOffsetRef.current.y);
       
       // Smooth mouse position interpolation for wave effects
       smoothMouseRef.current.x += (mousePositionRef.current.x - smoothMouseRef.current.x) * mouseSmoothing;
@@ -240,6 +241,22 @@ export default function WebGLTextGrid({
       };
     };
 
+    // Keyboard controls for moving text up/down
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const maxOffset = Math.floor(rows / 2) - 4; // Prevent text from going off-screen
+      
+      switch (event.key) {
+        case 'ArrowUp':
+          event.preventDefault();
+          textOffsetRef.current.y = Math.max(-maxOffset, textOffsetRef.current.y - 1);
+          break;
+        case 'ArrowDown':
+          event.preventDefault();
+          textOffsetRef.current.y = Math.min(maxOffset, textOffsetRef.current.y + 1);
+          break;
+      }
+    };
+
     // Handle resize
     const handleResize = () => {
       const width = window.innerWidth;
@@ -256,11 +273,13 @@ export default function WebGLTextGrid({
 
     window.addEventListener('resize', handleResize);
     window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('keydown', handleKeyDown);
 
     // Cleanup
     return () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('keydown', handleKeyDown);
       
       if (frameRef.current) {
         cancelAnimationFrame(frameRef.current);
