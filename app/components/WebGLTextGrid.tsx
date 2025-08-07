@@ -146,6 +146,10 @@ export default function WebGLTextGrid({
           baseOpacity: 0.2,
           row,
           col,
+          isStar: false,
+          starTimer: 0,
+          starDuration: 0,
+          starIntensity: 0,
         };
         
         circles.push(circle);
@@ -170,6 +174,11 @@ export default function WebGLTextGrid({
     let frameCount = 0;
     const scrollSpeed = 1.0; // Pixels per second scrolling speed (1 pixel per second)
     
+    // Star configuration
+    const starSpawnChance = 0.002; // Probability per frame per circle to become a star
+    const starMinDuration = 0.5; // Minimum star duration in seconds
+    const starMaxDuration = 2.5; // Maximum star duration in seconds
+    
     const animate = () => {
       frameRef.current = requestAnimationFrame(animate);
       
@@ -193,9 +202,27 @@ export default function WebGLTextGrid({
       for (let i = 0; i < circles.length; i++) {
         const circle = circles[i];
         const material = materials[i];
-        const { row, col } = circle.userData;
+        const userData = circle.userData;
+        const { row, col } = userData;
         
         const isTextPixel = currentTextPositions.has(`${row}-${col}`);
+        
+        // Star logic: randomly spawn stars
+        if (!userData.isStar && !isTextPixel && Math.random() < starSpawnChance) {
+          userData.isStar = true;
+          userData.starTimer = 0;
+          userData.starDuration = starMinDuration + Math.random() * (starMaxDuration - starMinDuration);
+          userData.starIntensity = 0.7 + Math.random() * 0.3; // Random brightness
+        }
+        
+        // Update star timer
+        if (userData.isStar) {
+          userData.starTimer += 0.016;
+          if (userData.starTimer >= userData.starDuration) {
+            userData.isStar = false;
+            userData.starTimer = 0;
+          }
+        }
         
         // Calculate distance from mouse for wave effects
         const distanceFromMouse = Math.sqrt(
@@ -217,6 +244,22 @@ export default function WebGLTextGrid({
           
           // Subtle rotation for text pixels
           circle.rotation.z = Math.sin(time + distanceFromMouse * 0.1) * waveIntensity * 0.03;
+        } else if (userData.isStar) {
+          // Star pixels: bright, twinkling effect
+          const starProgress = userData.starTimer / userData.starDuration;
+          const fadeInOut = Math.sin(starProgress * Math.PI); // Fade in and out
+          const twinkle = 0.8 + 0.2 * Math.sin(time * 8 + i * 0.1); // Subtle twinkling
+          
+          const starScale = 0.4 + fadeInOut * 0.3 + waveIntensity * 0.2;
+          circle.scale.set(starScale, starScale, 1);
+          
+          // Bright white/yellow color for stars
+          const brightness = Math.floor(255 * userData.starIntensity * fadeInOut * twinkle);
+          material.color.setRGB(brightness / 255, brightness / 255, brightness * 0.9 / 255);
+          material.opacity = fadeInOut * userData.starIntensity * twinkle;
+          
+          // Star rotation
+          circle.rotation.z = time * 0.5 + i * 0.1;
         } else {
           // Background pixels: dim and small
           const backgroundScale = 0.25 + waveIntensity * 0.3;
