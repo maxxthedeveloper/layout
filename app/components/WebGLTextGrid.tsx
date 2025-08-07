@@ -163,7 +163,7 @@ export default function WebGLTextGrid({
     // Animation loop with scrolling text
     let time = 0;
     let frameCount = 0;
-    const scrollSpeed = 0.8; // Pixels per frame scrolling speed
+    const scrollSpeed = 1.0; // Pixels per second scrolling speed (1 pixel per second)
     
     const animate = () => {
       frameRef.current = requestAnimationFrame(animate);
@@ -172,7 +172,8 @@ export default function WebGLTextGrid({
       frameCount++;
       
       // Calculate horizontal scroll offset that loops continuously
-      const scrollOffset = (time * scrollSpeed * 60) % (cols + textWidth + 10);
+      // scrollSpeed is pixels per second, so multiply by time to get total pixels moved
+      const scrollOffset = (time * scrollSpeed) % (cols + textWidth + 10);
       const currentTextPositions = getTextPositions(cols + 10 - scrollOffset);
       
       // Smooth mouse position interpolation for wave effects
