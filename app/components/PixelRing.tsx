@@ -82,8 +82,8 @@ export default function PixelRing({
       role="img"
       aria-label="Pixel ring"
       // Ensure transforms rotate around the center when animated externally
-      style={{ transformOrigin: "50% 50%" } as React.CSSProperties}
-      transformBox="fill-box"
+      // and use CSS transform-box so rotation uses the element's box.
+      style={{ transformOrigin: "50% 50%", transformBox: "fill-box" } as React.CSSProperties}
     >
       {backgroundFill ? (
         <rect x={0} y={0} width="100%" height="100%" fill={backgroundFill} />
